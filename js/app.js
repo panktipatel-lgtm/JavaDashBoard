@@ -69,7 +69,7 @@ const unitView = n => {
     </div><div class="big">${unitPct(n)}%<small>of Unit ${n} complete</small></div></div>
     <ol class="route" style="--n:${u.topics.length}">${u.topics.map((t, i) => `
       <li>${i === nextIdx ? '<span class="here">Next stop</span>' : ''}<a href="#u${n}-${t.id}-learn">
-        <span class="stn" style="--p:${pct(n, t)}"><span>${GLYPH[t.id] || i + 1}</span></span>
+        <span class="stn" style="--p:${pct(n, t)}"><span>${esc(t.glyph || GLYPH[t.id] || i + 1)}</span></span>
         <span><span class="nm">${esc(t.title)}</span><br><span class="pc">${pct(n, t)}% done</span></span></a></li>`).join('')}
     </ol>
   </div></section>
@@ -118,7 +118,7 @@ const topicView = (n, t, tab) => {
 
 const learn = (n, t) => t.notes.map(x => `<article class="card note"><h3>${esc(x.h)}</h3>${x.b}
     ${x.py && x.java ? `<div class="pair">${codeBlock(x.py, 'Python (you know this)', true)}${codeBlock(x.java, 'Java')}</div>` : x.java ? codeBlock(x.java) : ''}
-    ${x.after || ''}</article>`).join('') +
+    ${x.pre ? plainBlock(x.pre, 'Diagram (text sketch)') : ''}${x.after || ''}</article>`).join('') +
   `<div class="card done-row"><label class="check"><input type="checkbox" id="read-${t.id}" data-read ${prog(n, t.id).read ? 'checked' : ''}> I have read these notes</label>
    <a class="btn pri" href="#u${n}-${t.id}-watch">Next: watch the explainer</a></div>`;
 
@@ -159,8 +159,9 @@ const practice = (n, t) => {
       <b>Your task</b><ol>${p.task.map(s => `<li>${s}</li>`).join('')}</ol>
       ${p.starter ? codeBlock(p.starter, /^#/.test(p.starter) ? 'Given code (Python)' : 'Starter code', /^#/.test(p.starter)) : ''}
       <div class="io">${p.input ? plainBlock(val(p.input, r), 'Sample input') : ''}${plainBlock(val(p.output, r), 'Expected output')}</div>
+      ${p.eclipse ? `<details><summary>Do it in Eclipse</summary><ol>${p.eclipse.map(s => `<li>${s}</li>`).join('')}</ol></details>` : ''}
       <details><summary>Hints (${p.hints.length})</summary>${p.hints.map((h, k) => `<p class="hint"><b>Hint ${k + 1}.</b> ${h}</p>`).join('')}</details>
-      <details><summary>Show solution</summary>${codeBlock(p.solution, 'Solution')}<p class="small">Try it yourself first. In P-01 to P-08 all code is typed by hand, no AI.</p></details>
+      <details><summary>Show solution</summary>${codeBlock(p.solution, 'Solution')}<p class="small">Try it yourself first. ${n === 1 ? 'In P-01 to P-08 all code is typed by hand, no AI.' : 'AI is allowed as a pair programmer from P-09, but explain every line it writes.'}</p></details>
       <div class="done-row"><label class="check"><input type="checkbox" id="done-${t.id}-${i}" data-done="${i}" ${g.done.includes(i) ? 'checked' : ''}> I solved this and my output matches</label></div>
     </article>`).join('');
 };

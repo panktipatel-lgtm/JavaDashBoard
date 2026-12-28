@@ -182,3 +182,4 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 footer{color:var(--mute);font-size:14px}
 @media(prefers-reduced-motion:reduce){.a,.scan{animation:none!important}.stn{transition:none}}
 @media(max-width:700px){header{position:static}html{scroll-padding-top:0}}
+.stage svg text{white-space:pre}
