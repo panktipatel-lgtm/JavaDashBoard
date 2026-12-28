@@ -55,7 +55,7 @@ function drawHeader() {
   const nav = $('#nav'), who = $('#who'), h = location.hash.slice(1) || 'home';
   if (!ME || ME.must_change) { nav.innerHTML = ''; who.innerHTML = ME ? '<button type="button" data-act="logout">Sign out</button>' : ''; return; }
   const links = ME.role === 'faculty'
-    ? [['f-schedule', 'Schedule'], ['f-mark', 'Marking'], ['f-grades', 'Gradebook'], ['f-people', 'Students'], ['u1', 'Content']]
+    ? [['f-schedule', 'Schedule'], ['f-bank', 'Question bank'], ['f-mark', 'Marking'], ['f-grades', 'Gradebook'], ['f-people', 'Students'], ['u1', 'Content']]
     : [['home', 'My tasks'], ['u1', 'Units'], ['scores', 'My scores']];
   const on = k => (k === 'u1' ? /^u\d/.test(h) : k === 'home' ? h === 'home' || /^a\d/.test(h) : h.startsWith(k));
   nav.innerHTML = links.map(([k, l]) => `<a href="#${k}" class="${on(k) ? 'on' : ''}">${l}</a>`).join('');
@@ -205,8 +205,8 @@ const quizPane = (n, id, T) => {
       <a class="btn pri" href="#p${n}-${id}">Practise this quiz</a></div>` : ''}`;
 };
 const labCard = (p, i, extra = '') => `<article class="card ex">
-  <div class="top"><span class="lvl ${esc(p.level)}">${esc(p.level)}</span><span class="chip">${esc(p.lab)}</span></div>
-  <h3>${i + 1}. ${esc(p.title)}</h3>
+  <div class="top"><span class="lvl ${esc(p.level)}">${esc(p.level)}</span><span class="chip">${esc(p.lab)}</span>${p.custom ? '<span class="chip">Added by faculty</span>' : ''}</div>
+  <h3>${i == null ? '' : `${i + 1}. `}${esc(p.title)}</h3>
   <div class="scn"><b>Real-world scenario</b>${esc(p.scenario)}</div>
   <b>Your task</b><ol>${p.task.map(s => `<li>${s}</li>`).join('')}</ol>
   ${p.starter ? codeBlock(p.starter, /^#/.test(p.starter) ? 'Given code (Python)' : 'Starter code', /^#/.test(p.starter)) : ''}
@@ -217,7 +217,7 @@ const labCard = (p, i, extra = '') => `<article class="card ex">
   ${p.solution ? `<details><summary>Solution (released by your faculty)</summary>${codeBlock(p.solution, 'Solution')}</details>` : ''}
   ${extra}</article>`;
 const labsPane = (n, id, T) => `<p class="small">${ME.role === 'student' ? `Numbers below are made for your roll number (${esc(ME.roll)}).` : 'Faculty view: numbers shown for roll 1.'} Expected output leaves out input prompts. Solutions appear here after the lab's deadline, when your faculty releases them.</p>` +
-  T.labs.map((p, i) => labCard(p, i, `<div class="stack" style="margin-top:12px">${T.activities.filter(a => a.kind === 'lab' && a.item === i).map(actLine).join('') || '<p class="small">No submission window is set for this lab yet.</p>'}</div>`)).join('');
+  T.labs.map((p, i) => labCard(p, i, `<div class="stack" style="margin-top:12px">${T.activities.filter(a => a.kind === 'lab' && a.item === p.item).map(actLine).join('') || '<p class="small">No submission window is set for this lab yet.</p>'}</div>`)).join('');
 
 /* ---------- explainer player ---------- */
 let player = null;
@@ -288,7 +288,7 @@ async function activityView(id) {
     const draft = (() => { try { return JSON.parse(localStorage.getItem(LS(a.id)) || 'null'); } catch { return null; } })();
     const code = draft?.code ?? t?.code ?? '', out = draft?.output ?? t?.output ?? '';
     const marks = t?.marked ? `<div class="kpis"><div class="kpi"><div class="v">${scoreTxt(t.score)} / ${a.max_marks}</div><div class="k">your marks</div></div></div>${t.feedback ? `<div class="notice"><b>Feedback:</b> ${esc(t.feedback)}</div>` : ''}` : t?.submitted_at ? `<div class="notice">Submitted ${when(t.submitted_at)}. ${canSubmit ? 'You can change and resubmit until the deadline.' : ''} Your faculty will mark it.</div>` : '';
-    body = marks + labCard(p, a.item) + (canSubmit ? `<form id="labf" class="card stack" data-id="${a.id}"><h3>Your submission</h3>
+    body = marks + labCard(p, null) + (canSubmit ? `<form id="labf" class="card stack" data-id="${a.id}"><h3>Your submission</h3>
       <p class="muted">Write and run the program in Eclipse. Then paste your complete code and the output from Eclipse's Console here. Deadline: ${when(a.closes_at)} (<span data-count="${a.closes_at}">${dur(a.closes_at - now)}</span> left).</p>
       <div class="field"><label for="code">Java code</label><textarea id="code" rows="16" spellcheck="false" required placeholder="public class ...">${esc(code)}</textarea>
         <label class="small">Or load a .java file: <input type="file" id="jfile" accept=".java,.txt" style="width:auto;min-height:0;border:0;padding:0"></label></div>
@@ -345,7 +345,7 @@ const practiceQs = () => {
 /* ======================= FACULTY ======================= */
 const itemsFor = (n, kind) => OUTLINE.units[n - 1].topics.flatMap(t => kind === 'quiz'
   ? [{ topic: t.id, label: `${t.title} (${t.mcq} MCQs)` }]
-  : t.labs.map((l, i) => ({ topic: t.id, item: i, label: `${t.title}: ${l.title} · ${l.lab}` })));
+  : t.labs.map(l => ({ topic: t.id, item: l.item, label: `${t.title}: ${l.title} · ${l.custom ? 'added by faculty' : l.lab}` })));
 let FS = { kind: 'quiz', unit: 1 };
 async function scheduleView() {
   const d = await api('/api/f/activities'), A = d.activities, now = serverNow();
@@ -359,7 +359,7 @@ async function scheduleView() {
       <fieldset class="card" style="padding:12px"><legend>Items (one activity is made for each ticked item)</legend><div class="checks">${itemsFor(FS.unit, FS.kind).map((x, k) => `<label class="check"><input type="checkbox" name="it" value="${k}"> ${esc(x.label)}</label>`).join('')}</div></fieldset>
       <div class="row"><div class="field"><label for="s_open">Opens</label><input id="s_open" type="datetime-local" style="width:auto" value="${toLocalInput(start.getTime())}" required></div>
       <div class="field"><label for="s_close">Closes</label><input id="s_close" type="datetime-local" style="width:auto" value="${toLocalInput(start.getTime() + (FS.kind === 'quiz' ? 3600e3 : 7 * 864e5))}" required></div>
-      ${FS.kind === 'quiz' ? '<div class="field"><label for="s_dur">Time limit (minutes, blank = until close)</label><input id="s_dur" type="number" min="1" max="600" value="15"></div>' : '<div class="field"><label for="s_max">Marks</label><input id="s_max" type="number" min="1" max="100" value="10"></div>'}
+      ${FS.kind === 'quiz' ? '<div class="field"><label for="s_src">Questions</label><select id="s_src"><option value="all">Built-in and faculty-added</option><option value="builtin">Built-in only</option><option value="custom">Faculty-added only</option></select></div><div class="field"><label for="s_dur">Time limit (minutes, blank = until close)</label><input id="s_dur" type="number" min="1" max="600" value="15"></div>' : '<div class="field"><label for="s_max">Marks</label><input id="s_max" type="number" min="1" max="100" value="10"></div>'}
       <div class="field"><label for="s_div">Divisions (blank = everyone)</label><input id="s_div" placeholder="e.g. A, B" style="width:10em"></div></div>
       <label class="check"><input type="checkbox" id="s_rev" checked> After it closes, show students the ${FS.kind === 'quiz' ? 'correct answers and open practice mode' : 'model solution'}</label>
       <p class="err" id="schedErr"></p><div><button class="pri" type="submit">Schedule</button></div></form>
@@ -404,8 +404,8 @@ async function attemptView(id) {
   const queue = (await api('/api/f/queue')).rows.filter(r => r.id !== t.id);
   return `<section class="band"><div class="wrap">${who}<p class="muted">${esc(a.title)} · submitted ${when(t.submitted_at)}</p>
     <div class="grid2"><div>${codeBlock(t.code || '(no code)', 'Student code')}${plainBlock(t.output || '(no output pasted)', 'Student output')}</div>
-    <div>${plainBlock(d.key.output, `Expected output for roll ${u.roll || 1}`)}${d.key.input ? plainBlock(d.key.input, 'Sample input') : ''}<details><summary>Model solution</summary>${codeBlock(d.key.solution, 'Solution')}</details>
-    <details><summary>Task as the student saw it</summary><div class="scn">${esc(d.key.scenario)}</div><ol>${d.key.task.map(s => `<li>${s}</li>`).join('')}</ol></details></div></div>
+    <div>${!d.key ? '<p class="notice">This exercise was deleted from the question bank.</p>' : `${plainBlock(d.key.output, `Expected output for roll ${u.roll || 1}`)}${d.key.input ? plainBlock(d.key.input, 'Sample input') : ''}<details><summary>Model solution</summary>${codeBlock(d.key.solution, 'Solution')}</details>
+    <details><summary>Task as the student saw it</summary><div class="scn">${esc(d.key.scenario)}</div><ol>${d.key.task.map(s => `<li>${s}</li>`).join('')}</ol></details>`}</div></div>
     <form id="markf" class="card stack" data-id="${t.id}" style="margin-top:16px"><h3>Marks</h3>
       <div class="row"><div class="field"><label for="m_s">Marks out of ${a.max_marks}</label><input id="m_s" type="number" min="0" max="${a.max_marks}" step="0.5" value="${t.marked ? t.score : ''}" required></div>
       <div class="row">${[a.max_marks, Math.round(a.max_marks * .8), Math.round(a.max_marks * .5), 0].map(v => `<button type="button" class="sm" data-act="quick" data-v="${v}">${v}</button>`).join('')}</div></div>
@@ -475,13 +475,94 @@ const downloadCSV = (rows, name) => {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([s], { type: 'text/csv' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 };
 
+/* ---------- question bank: faculty add MCQs and lab exercises ---------- */
+let BANK = { unit: 1, topic: null, editQ: null, editL: null, data: null };
+const LETTERS = 'ABCDEF';
+async function bankView() {
+  const u = OUTLINE.units[BANK.unit - 1];
+  if (!u.topics.some(t => t.id === BANK.topic)) BANK.topic = u.topics[0].id;
+  const d = BANK.data = await api(`/api/f/bank/${BANK.unit}/${BANK.topic}`);
+  const eq = BANK.editQ ? d.mcq.find(m => m.id === BANK.editQ) : null, el = BANK.editL ? d.labs.find(l => l.id === BANK.editL) : null;
+  const opts = eq ? [...eq.options, '', '', '', ''].slice(0, Math.max(4, eq.options.length)) : ['', '', '', ''];
+  const v = (x, k) => esc(x?.[k] ?? ''), vl = (x, k) => esc((x?.[k] || []).join('\n'));
+  return `<section class="band"><div class="wrap"><h1>Question bank</h1>
+    <p class="muted">Add your own MCQs and lab exercises to any topic. They sit next to the built-in ones: students see your labs on the topic's Labs tab, and you can include your MCQs when you schedule a quiz. Write plain text; put code inside \`backticks\` for code style.</p>
+    <div class="row" style="margin:14px 0"><label>Unit <select id="bk_unit">${OUTLINE.units.map(x => `<option value="${x.n}" ${x.n === BANK.unit ? 'selected' : ''}>Unit ${x.n}: ${esc(x.title)}</option>`).join('')}</select></label>
+      <label>Topic <select id="bk_topic">${u.topics.map(t => `<option value="${t.id}" ${t.id === BANK.topic ? 'selected' : ''}>${esc(t.title)}</option>`).join('')}</select></label></div>
+
+    <h2 class="sec">MCQs: ${d.builtin.mcq.length} built-in, ${d.mcq.length} added by faculty</h2>
+    <div class="grid2"><form id="mcqf" class="card stack"><h3>${eq ? 'Edit question' : 'Add a question'}</h3>
+      <div class="field"><label for="mq_q">Question</label><textarea id="mq_q" rows="3" style="font-family:Inter,sans-serif" required>${v(eq, 'q')}</textarea></div>
+      <div class="field"><label for="mq_code">Code shown with the question (optional)</label><textarea id="mq_code" rows="3" spellcheck="false">${v(eq, 'code')}</textarea></div>
+      <fieldset class="card" style="padding:10px 14px"><legend>Options: tick the correct one</legend><div id="mq_opts" class="stack" style="gap:8px">${opts.map((o, k) => mcqOptRow(k, o, eq ? eq.answer === k : k === 0)).join('')}</div>
+        <div class="row" style="margin-top:8px"><button type="button" class="sm" data-act="mq-add">Add option</button><span class="small">2 to 6 options. Empty ones are ignored.</span></div></fieldset>
+      <div class="field"><label for="mq_why">Why this answer is right (shown after the quiz closes)</label><textarea id="mq_why" rows="2" style="font-family:Inter,sans-serif">${v(eq, 'why')}</textarea></div>
+      <p class="err" id="mqErr"></p><div class="row"><button class="pri" type="submit">${eq ? 'Save changes' : 'Add question'}</button>${eq ? '<button type="button" data-act="mq-cancel">Cancel</button>' : ''}</div></form>
+    <form id="mqimpf" class="card stack"><h3>Paste many questions</h3>
+      <p class="muted">One question per row, from Excel or a CSV file: <b>question, option A, option B, option C, option D, answer letter, explanation</b>. You can use 2 to 6 options; the answer letter comes right after the last option. A heading row is skipped if its first cell is "question".</p>
+      <textarea id="mq_csv" rows="7" placeholder="question,option A,option B,option C,option D,answer,explanation&#10;Which keyword makes a constant?,static,final,const,var,B,final variables cannot be reassigned"></textarea>
+      <label class="small">Or choose a .csv file: <input type="file" id="mqfile" accept=".csv,.txt" style="width:auto;min-height:0;border:0;padding:0"></label>
+      <p class="err" id="mqiErr"></p><div><button class="pri" type="submit">Add these questions</button></div></form></div>
+    <div class="stack" style="margin-top:14px">${d.mcq.map((m, k) => `<article class="card q"><div class="row sp"><div class="qn">Faculty question ${k + 1}</div>
+      <div class="row"><button type="button" class="sm" data-act="mq-edit" data-id="${m.id}">Edit</button><button type="button" class="sm danger" data-act="mq-del" data-id="${m.id}">Delete</button></div></div>
+      <div class="qt">${esc(m.q)}</div>${m.code ? codeBlock(m.code) : ''}<div class="opts">${m.options.map((o, j) => `<button type="button" class="opt ${j === m.answer ? 'right' : ''}" disabled><b>${LETTERS[j]}</b><span>${esc(o)}</span></button>`).join('')}</div>
+      ${m.why ? `<div class="why right">${esc(m.why)}</div>` : ''}</article>`).join('') || '<p class="muted">No questions added for this topic yet.</p>'}</div>
+    <details><summary>See the ${d.builtin.mcq.length} built-in questions</summary>${d.builtin.mcq.map((m, k) => `<div class="card q" style="margin:8px 0"><div class="qn">Built-in ${k + 1}</div><div class="qt">${m.q}</div>${m.code ? codeBlock(m.code) : ''}
+      <div class="opts">${m.o.map((o, j) => `<button type="button" class="opt ${j === m.a ? 'right' : ''}" disabled><b>${LETTERS[j]}</b><span>${o}</span></button>`).join('')}</div></div>`).join('')}</details>
+
+    <h2 class="sec">Lab exercises: ${d.builtin.labs.length} built-in, ${d.labs.length} added by faculty</h2>
+    <form id="labaddf" class="card stack"><h3>${el ? 'Edit exercise' : 'Add an exercise'}</h3>
+      <p class="muted">To give each student different numbers, write a formula with <b>r</b> (the roll number) in curly brackets, for example <code>{roll}</code>, <code>{r % 9 + 1}</code> or <code>{120 + r * 7}</code>. It works in the scenario, sample input and expected output. Example: "Your bill is for {120 + r * 7} units."</p>
+      <div class="row"><div class="field" style="flex:2"><label for="lb_title">Title</label><input id="lb_title" class="w" value="${v(el, 'title')}" required></div>
+        <div class="field"><label for="lb_level">Level</label><select id="lb_level">${['Easy', 'Medium', 'Hard'].map(x => `<option ${el?.level === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
+        <div class="field"><label for="lb_lab">Label (e.g. P-03)</label><input id="lb_lab" value="${v(el, 'lab')}" style="width:9em"></div></div>
+      <div class="field"><label for="lb_scn">Real-world scenario</label><textarea id="lb_scn" rows="3" style="font-family:Inter,sans-serif" required>${v(el, 'scenario')}</textarea></div>
+      <div class="field"><label for="lb_task">Task steps (one per line)</label><textarea id="lb_task" rows="4" style="font-family:Inter,sans-serif" required>${vl(el, 'task')}</textarea></div>
+      <div class="grid2"><div class="field"><label for="lb_in">Sample input (optional)</label><textarea id="lb_in" rows="3">${v(el, 'input')}</textarea></div>
+        <div class="field"><label for="lb_out">Expected output</label><textarea id="lb_out" rows="3" required>${v(el, 'output')}</textarea></div></div>
+      <div class="field"><label for="lb_start">Starter code (optional)</label><textarea id="lb_start" rows="4" spellcheck="false">${v(el, 'starter')}</textarea></div>
+      <div class="grid2"><div class="field"><label for="lb_hints">Hints (one per line, optional)</label><textarea id="lb_hints" rows="3" style="font-family:Inter,sans-serif">${vl(el, 'hints')}</textarea></div>
+        <div class="field"><label for="lb_ecl">Eclipse steps (one per line, optional)</label><textarea id="lb_ecl" rows="3" style="font-family:Inter,sans-serif">${vl(el, 'eclipse')}</textarea></div></div>
+      <div class="field"><label for="lb_sol">Model solution (shown to students only after the deadline, if you allow it)</label><textarea id="lb_sol" rows="8" spellcheck="false">${v(el, 'solution')}</textarea></div>
+      <p class="err" id="lbErr"></p><div class="row"><button class="pri" type="submit">${el ? 'Save changes' : 'Add exercise'}</button>${el ? '<button type="button" data-act="lb-cancel">Cancel</button>' : ''}<button type="button" data-act="lb-preview">Preview for roll 1</button></div>
+      <div id="lb_prev"></div></form>
+    <div class="stack" style="margin-top:14px">${d.labs.map(l => `<article class="card task"><div><div class="row"><span class="lvl ${esc(l.level)}">${esc(l.level)}</span><span class="chip">${esc(l.lab)}</span></div><h3 style="margin-top:6px">${esc(l.title)}</h3><div class="meta">${esc(String(l.scenario).slice(0, 160))}</div></div>
+      <div class="row"><button type="button" class="sm" data-act="lb-edit" data-id="${l.id}">Edit</button><button type="button" class="sm danger" data-act="lb-del" data-id="${l.id}">Delete</button></div></article>`).join('') || '<p class="muted">No exercises added for this topic yet.</p>'}
+    <p class="small">Built-in labs on this topic: ${d.builtin.labs.map(l => esc(l.title)).join(' · ')}</p></div>
+  </div></section>`;
+}
+const mcqOptRow = (k, val, on) => `<div class="row mqopt"><label class="check" style="min-height:0"><input type="radio" name="mq_ans" value="${k}" ${on ? 'checked' : ''} aria-label="Option ${LETTERS[k]} is correct"> ${LETTERS[k]}</label><input class="mq_o" value="${esc(val)}" style="flex:1;width:auto" placeholder="Option ${LETTERS[k]}"></div>`;
+const labBody = () => ({ unit: BANK.unit, topic: BANK.topic, title: $('#lb_title').value, level: $('#lb_level').value, lab: $('#lb_lab').value, scenario: $('#lb_scn').value,
+  task: $('#lb_task').value, input: $('#lb_in').value, output: $('#lb_out').value, starter: $('#lb_start').value, hints: $('#lb_hints').value, eclipse: $('#lb_ecl').value, solution: $('#lb_sol').value });
+/* Same {r ...} filling as the server, only for the faculty preview. */
+const fillPreview = (s, r) => String(s || '').replace(/\{([^{}\n]{1,80})\}/g, (m, e) => { const x = e.replace(/\broll\b/g, 'r'); if (!/^[\dr+\-*/%(). ]+$/.test(x) || !/\br\b/.test(x)) return m;
+  try { const v = Function('r', `"use strict";return (${x})`)(r); return Number.isFinite(v) ? String(Math.round(v * 100) / 100) : m; } catch { return m; } });
+
 /* faculty form handlers */
 const FORMS = {
+  async mcqf() {
+    const options = [...document.querySelectorAll('.mq_o')].map(x => x.value.trim());
+    const pick = +(document.querySelector('input[name=mq_ans]:checked')?.value ?? -1);
+    const kept = options.map((o, k) => [o, k]).filter(([o]) => o), answer = kept.findIndex(([, k]) => k === pick);
+    if (answer < 0) { $('#mqErr').textContent = 'Tick the correct option (and make sure it is not empty).'; return; }
+    const body = { unit: BANK.unit, topic: BANK.topic, q: $('#mq_q').value, code: $('#mq_code').value, options: kept.map(([o]) => o), answer, why: $('#mq_why').value };
+    try { await api(BANK.editQ ? `/api/f/mcq/${BANK.editQ}` : '/api/f/mcq', { method: BANK.editQ ? 'PUT' : 'POST', body }); toast(BANK.editQ ? 'Question saved.' : 'Question added.'); BANK.editQ = null; await refreshOutline(); render(); }
+    catch (e) { $('#mqErr').textContent = e.message; }
+  },
+  async mqimpf() {
+    try { const r = await api('/api/f/mcq/import', { method: 'POST', body: { unit: BANK.unit, topic: BANK.topic, csv: $('#mq_csv').value } });
+      toast(`${r.added} question${r.added === 1 ? '' : 's'} added${r.errors.length ? `, ${r.errors.length} skipped` : ''}.`, 5000); await refreshOutline(); await render();
+      if (r.errors.length) $('#mqiErr').textContent = r.errors.slice(0, 8).join(' '); } catch (e) { $('#mqiErr').textContent = e.message; }
+  },
+  async labaddf() {
+    try { await api(BANK.editL ? `/api/f/lab/${BANK.editL}` : '/api/f/lab', { method: BANK.editL ? 'PUT' : 'POST', body: labBody() }); toast(BANK.editL ? 'Exercise saved.' : 'Exercise added.'); BANK.editL = null; await refreshOutline(); render(); }
+    catch (e) { $('#lbErr').textContent = e.message; }
+  },
   async schedf() {
     const its = itemsFor(FS.unit, FS.kind), picked = [...document.querySelectorAll('input[name=it]:checked')].map(x => its[+x.value]);
     try {
       const r = await api('/api/f/activities', { method: 'POST', body: { kind: FS.kind, unit: FS.unit, items: picked.map(x => ({ topic: x.topic, item: x.item })),
-        opens_at: fromLocalInput($('#s_open').value), closes_at: fromLocalInput($('#s_close').value), duration_min: $('#s_dur')?.value || null, max_marks: $('#s_max')?.value, division: $('#s_div').value, show_review: $('#s_rev').checked } });
+        opens_at: fromLocalInput($('#s_open').value), closes_at: fromLocalInput($('#s_close').value), duration_min: $('#s_dur')?.value || null, source: $('#s_src')?.value, max_marks: $('#s_max')?.value, division: $('#s_div').value, show_review: $('#s_rev').checked } });
       toast(`Scheduled ${r.ids.length} activit${r.ids.length === 1 ? 'y' : 'ies'}.`); render();
     } catch (e) { $('#schedErr').textContent = e.message; }
   },
@@ -540,6 +621,18 @@ app.addEventListener('click', async e => {
     else if (act === 'pr-reset') { PR.ans = {}; $('#prq').innerHTML = practiceQs(); }
     else if (act === 'del-act') { if (confirm('Delete this activity and every student attempt and mark in it? This cannot be undone.')) { await api(`/api/f/activities/${b.dataset.id}`, { method: 'DELETE' }); location.hash = 'f-schedule'; } }
     else if (act === 'del-att') { if (confirm('Remove this student\'s attempt and marks so they can try again (while the activity is open)?')) { await api(`/api/f/attempts/${b.dataset.id}`, { method: 'DELETE' }); toast('Attempt removed.'); render(); } }
+    else if (act === 'mq-add') { const n = document.querySelectorAll('.mqopt').length; if (n < 6) $('#mq_opts').insertAdjacentHTML('beforeend', mcqOptRow(n, '', false)); }
+    else if (act === 'mq-edit') { BANK.editQ = +b.dataset.id; await render(); $('#mcqf').scrollIntoView(); }
+    else if (act === 'mq-cancel') { BANK.editQ = null; render(); }
+    else if (act === 'mq-del') { if (confirm('Delete this question?')) { await api(`/api/f/mcq/${b.dataset.id}`, { method: 'DELETE' }); await refreshOutline(); render(); } }
+    else if (act === 'lb-edit') { BANK.editL = +b.dataset.id; await render(); $('#labaddf').scrollIntoView(); }
+    else if (act === 'lb-cancel') { BANK.editL = null; render(); }
+    else if (act === 'lb-del') { if (confirm('Delete this exercise?')) { await api(`/api/f/lab/${b.dataset.id}`, { method: 'DELETE' }); await refreshOutline(); render(); } }
+    else if (act === 'lb-preview') {
+      const x = labBody(), split = s => s.split('\n').map(t => t.trim()).filter(Boolean), f = t => esc(t).replace(/`([^`\n]+)`/g, '<code>$1</code>');
+      $('#lb_prev').innerHTML = labCard({ title: x.title || '(title)', level: x.level, lab: x.lab || 'Faculty exercise', custom: true, scenario: fillPreview(x.scenario, 1), task: split(x.task).map(f),
+        starter: x.starter, input: x.input ? fillPreview(x.input, 1) : null, output: fillPreview(x.output, 1), hints: split(x.hints).map(f), eclipse: split(x.eclipse).length ? split(x.eclipse).map(f) : null, solution: x.solution || null }, null);
+    }
     else if (act === 'reload') location.reload();
     else if (act === 'quick') $('#m_s').value = b.dataset.v;
     else if (act === 'csv') downloadCSV(GB.csv, `java-gradebook${GB.div ? '-div' + GB.div : ''}${GB.unit ? '-unit' + GB.unit : ''}.csv`);
@@ -558,10 +651,11 @@ app.addEventListener('click', async e => {
 app.addEventListener('change', async e => {
   const x = e.target;
   if (x.id === 's_kind' || x.id === 's_unit') { FS = { kind: $('#s_kind').value, unit: +$('#s_unit').value }; render(); }
+  if (x.id === 'bk_unit' || x.id === 'bk_topic') { BANK = { ...BANK, unit: +$('#bk_unit').value, topic: x.id === 'bk_topic' ? $('#bk_topic').value : null, editQ: null, editL: null }; render(); }
   if (x.id === 'gb_div' || x.id === 'gb_unit') { GB.div = $('#gb_div').value; GB.unit = $('#gb_unit').value; render(); }
-  if ((x.id === 'csvfile' || x.id === 'jfile') && x.files[0]) {
+  if ((x.id === 'csvfile' || x.id === 'jfile' || x.id === 'mqfile') && x.files[0]) {
     if (x.files[0].size > 500000) return toast('That file is too big.');
-    const txt = await x.files[0].text(); const ta = x.id === 'csvfile' ? $('#csv') : $('#code'); ta.value = txt; ta.dispatchEvent(new Event('input', { bubbles: true }));
+    const txt = await x.files[0].text(); const ta = x.id === 'csvfile' ? $('#csv') : x.id === 'mqfile' ? $('#mq_csv') : $('#code'); ta.value = txt; ta.dispatchEvent(new Event('input', { bubbles: true }));
   }
   if (x.id === 'voice' && !x.checked) { try { speechSynthesis.cancel(); } catch {} }
 });
@@ -606,6 +700,7 @@ async function render() {
     else if (fac && (m = h.match(/^f-act(\d+)$/))) html = await actResultsView(+m[1]);
     else if (fac && (m = h.match(/^f-att(\d+)$/))) html = await attemptView(+m[1]);
     else if (fac && h === 'f-mark') html = await markView();
+    else if (fac && h === 'f-bank') html = await bankView();
     else if (fac && h === 'f-grades') html = await gradesView();
     else if (fac && h === 'f-people') html = await peopleView();
     else html = notFound();
@@ -620,6 +715,7 @@ async function render() {
 }
 addEventListener('hashchange', () => { render().then(() => scrollTo(0, 0)); });
 
+const refreshOutline = async () => { OUTLINE = await api('/api/outline'); };
 async function boot() {
   const d = await api('/api/me').catch(() => ({}));
   ME = d.user || null;

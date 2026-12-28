@@ -5,6 +5,7 @@
 const { q, one } = require('./db');
 const A = require('./auth');
 const K = require('./course');
+const B = require('./bank');
 
 const GRACE = 15e3;             // network grace after a quiz deadline
 const CODE_MAX = 20000, OUT_MAX = 5000, FB_MAX = 2000;
@@ -28,10 +29,10 @@ const actOut = a => ({
 
 /* A quiz whose time ran out is marked from the answers saved so far. */
 async function finalizeDue(where = '', params = []) {
-  const rows = await q(`SELECT t.id, t.answers, t.deadline, a.unit, a.topic FROM attempts t JOIN activities a ON a.id = t.activity_id
+  const rows = await q(`SELECT t.id, t.answers, t.deadline, a.unit, a.topic, a.qrefs FROM attempts t JOIN activities a ON a.id = t.activity_id
     WHERE a.kind = 'quiz' AND t.submitted_at IS NULL AND t.deadline + ${GRACE} < $1 ${where}`, [now(), ...params]);
   for (const r of rows) {
-    await q('UPDATE attempts SET submitted_at = $1, score = $2 WHERE id = $3 AND submitted_at IS NULL', [num(r.deadline), K.markQuiz(r.unit, r.topic, parseJSON(r.answers)), r.id]);
+    await q('UPDATE attempts SET submitted_at = $1, score = $2 WHERE id = $3 AND submitted_at IS NULL', [num(r.deadline), K.markFrom(await B.quizQs(r.unit, r.topic, r.qrefs), parseJSON(r.answers)), r.id]);
   }
 }
 
@@ -89,7 +90,7 @@ route('POST', '/api/password', ANY, async ({ user, body, token, setCookie }) => 
 });
 
 /* content */
-route('GET', '/api/outline', ANY, async () => K.outline());
+route('GET', '/api/outline', ANY, async () => B.outline());
 route('GET', '/api/lesson/:n/:topic', ANY, async ({ p }) => K.lesson(+p.n, p.topic) || bad('Topic not found.', 404));
 
 /* Topic page: labs for this student's roll, the activities on this topic, and what is released for review. */
@@ -98,10 +99,11 @@ route('GET', '/api/topic/:n/:topic', ANY, async ({ p, user }) => {
   const acts = (await q('SELECT * FROM activities WHERE unit = $1 AND topic = $2 ORDER BY opens_at', [n, t.id])).filter(a => user.role === 'faculty' || forStudent(a, user));
   const mine = user.role === 'student' && acts.length ? await q(`SELECT * FROM attempts WHERE user_id = $1 AND activity_id = ANY($2::int[])`, [user.id, acts.map(a => a.id)]) : [];
   const byAct = Object.fromEntries(mine.map(x => [x.activity_id, x]));
+  const [qs, labs] = await Promise.all([B.allQs(n, t.id), B.labsOf(n, t.id)]);
   const isRel = (kind, item) => user.role === 'faculty' || acts.some(a => a.kind === kind && (kind === 'quiz' || a.item === item) && a.show_review && statusOf(a) === 'closed');
   return {
-    quiz: { count: t.mcq.length, practice: isRel('quiz') },
-    labs: t.practice.map((_, i) => K.lab(n, t.id, i, user.roll || 1, { solution: isRel('lab', i) })),
+    quiz: { count: qs.length, practice: isRel('quiz') },
+    labs: labs.map(({ item, p }) => ({ item, ...K.labFrom(p, user.roll || 1, isRel('lab', item)) })),
     activities: acts.map(a => ({ ...actOut(a), attempt: attemptOut(byAct[a.id], a) }))
   };
 });
@@ -109,7 +111,7 @@ route('GET', '/api/topic/:n/:topic', ANY, async ({ p, user }) => {
 route('GET', '/api/practice/:n/:topic', ANY, async ({ p, user }) => {
   const n = +p.n; if (!K.topicOf(n, p.topic)) bad('Topic not found.', 404);
   if (!(await released(user, 'quiz', n, p.topic))) bad('Practice opens after your faculty\'s quiz on this topic has closed.', 403);
-  return K.paper(n, p.topic, `practice:${user.id}`, { review: true });
+  return K.paperFrom(await B.allQs(n, p.topic), `practice:${user.id}`, { review: true, n, id: p.topic, title: K.topicOf(n, p.topic).title });
 });
 
 /* student tasks */
@@ -142,11 +144,13 @@ route('GET', '/api/activities/:id', STUDENT, async ({ p, user }) => {
   if (a.kind === 'quiz') {
     const inProgress = t && !t.submitted_at;
     if (inProgress || (t && review)) {
-      out.paper = K.paper(a.unit, a.topic, `${user.id}:${a.id}`, { review: !inProgress && review });
+      out.paper = K.paperFrom(await B.quizQs(a.unit, a.topic, a.qrefs), `${user.id}:${a.id}`, { review: !inProgress && review, n: a.unit, id: a.topic });
       out.answers = parseJSON(t.answers);
     }
   } else {
-    out.lab = K.lab(a.unit, a.topic, a.item, user.roll || 1, { solution: review });
+    const lp = await B.labItem(a.unit, a.topic, a.item);
+    out.lab = lp ? { item: a.item, ...K.labFrom(lp, user.roll || 1, review) } : null;
+    if (!out.lab) bad('This exercise was deleted by your faculty.', 404);
   }
   return out;
 });
@@ -162,9 +166,9 @@ route('POST', '/api/activities/:id/start', STUDENT, async ({ p, user }) => {
   return { ok: true };
 });
 
-const cleanAnswers = (a, raw) => {
-  const len = K.quizLength(a.unit, a.topic), out = {};
-  for (const [k, v] of Object.entries(raw || {})) { const i = +k, o = +v; if (Number.isInteger(i) && i >= 0 && i < len && Number.isInteger(o) && o >= 0 && o < 6) out[i] = o; }
+const cleanAnswers = async (a, raw) => {
+  const refs = new Set((await B.quizQs(a.unit, a.topic, a.qrefs)).map(x => x.ref)), out = {};
+  for (const [k, v] of Object.entries(raw || {})) { const o = +v; if (refs.has(k) && Number.isInteger(o) && o >= 0 && o < 6) out[k] = o; }
   return out;
 };
 route('PUT', '/api/activities/:id/answers', STUDENT, async ({ p, user, body }) => {
@@ -173,7 +177,7 @@ route('PUT', '/api/activities/:id/answers', STUDENT, async ({ p, user, body }) =
   if (!t) bad('Start the quiz first.');
   if (t.submitted_at) bad('This quiz is already submitted.', 409);
   if (now() > num(t.deadline) + GRACE) bad('Time is up. Your saved answers were submitted.', 409);
-  await q('UPDATE attempts SET answers = $1 WHERE id = $2 AND submitted_at IS NULL', [JSON.stringify(cleanAnswers(a, body.answers)), t.id]);
+  await q('UPDATE attempts SET answers = $1 WHERE id = $2 AND submitted_at IS NULL', [JSON.stringify(await cleanAnswers(a, body.answers)), t.id]);
   return { ok: true, now: now() };
 });
 
@@ -184,8 +188,8 @@ route('POST', '/api/activities/:id/submit', STUDENT, async ({ p, user, body }) =
     if (!t) bad('Start the quiz first.');
     if (t.submitted_at) bad('This quiz is already submitted.', 409);
     let ans = parseJSON(t.answers), at = now();
-    if (at <= num(t.deadline) + GRACE) ans = cleanAnswers(a, body.answers ?? ans); else at = num(t.deadline);
-    const score = K.markQuiz(a.unit, a.topic, ans);
+    if (at <= num(t.deadline) + GRACE) ans = await cleanAnswers(a, body.answers ?? ans); else at = num(t.deadline);
+    const score = K.markFrom(await B.quizQs(a.unit, a.topic, a.qrefs), ans);
     await q('UPDATE attempts SET answers = $1, submitted_at = $2, score = $3 WHERE id = $4 AND submitted_at IS NULL', [JSON.stringify(ans), at, score, t.id]);
     return { ok: true, score, max: a.max_marks };
   }
@@ -224,13 +228,23 @@ route('POST', '/api/f/activities', FAC, async ({ body, user }) => {
   const dur = body.duration_min ? Math.max(1, Math.min(600, +body.duration_min | 0)) : null;
   const division = divs(body.division).join(', ');
   const made = [];
+  /* source: which questions a quiz uses: 'all' (built-in plus faculty-added), 'builtin' or 'custom'. Fixed when scheduled. */
+  const source = ['all', 'builtin', 'custom'].includes(body.source) ? body.source : 'all';
   for (const it of items.slice(0, 100)) {
-    const topic = String(it.topic || ''), item = kind === 'lab' ? +it.item : null;
-    if (kind === 'quiz' ? !K.quizLength(n, topic) : !K.labExists(n, topic, item)) bad('One of the chosen items does not exist.');
-    const max = kind === 'quiz' ? K.quizLength(n, topic) : Math.max(1, Math.min(100, +body.max_marks || 10));
-    const r = await one(`INSERT INTO activities (kind, unit, topic, item, title, division, opens_at, closes_at, duration_min, max_marks, show_review, created_by, created_at)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING id`,
-      [kind, n, topic, item, K.itemTitle(kind, n, topic, item), division, o, c, kind === 'quiz' ? dur : null, max, body.show_review !== false, user.id, now()]);
+    const topic = String(it.topic || ''), item = kind === 'lab' ? +it.item : null, tp = K.topicOf(n, topic);
+    if (!tp) bad('One of the chosen topics does not exist.');
+    let max, title, refs = null;
+    if (kind === 'quiz') {
+      refs = (await B.allQs(n, topic)).filter(x => source === 'all' || (source === 'custom') === x.ref.startsWith('c')).map(x => x.ref);
+      if (!refs.length) bad(`${tp.title} has no ${source === 'custom' ? 'questions added by faculty' : 'questions'} yet.`);
+      max = refs.length; title = `Quiz: ${tp.title}${source === 'custom' ? ' (faculty questions)' : ''}`;
+    } else {
+      const lp = await B.labItem(n, topic, item); if (!lp) bad('One of the chosen labs does not exist.');
+      max = Math.max(1, Math.min(100, +body.max_marks || 10)); title = `Lab: ${lp.title}`;
+    }
+    const r = await one(`INSERT INTO activities (kind, unit, topic, item, title, division, opens_at, closes_at, duration_min, max_marks, show_review, created_by, created_at, qrefs)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id`,
+      [kind, n, topic, item, title, division, o, c, kind === 'quiz' ? dur : null, max, body.show_review !== false, user.id, now(), refs && JSON.stringify(refs)]);
     made.push(r.id);
   }
   return { ok: true, ids: made };
@@ -271,8 +285,8 @@ route('GET', '/api/f/attempts/:id', FAC, async ({ p }) => {
   const a = await one('SELECT * FROM activities WHERE id = $1', [t.activity_id]);
   const u = await one('SELECT id, login, name, roll, division FROM users WHERE id = $1', [t.user_id]);
   const out = { activity: actOut(a), user: u, attempt: { ...attemptOut(t, a), code: t.code, output: t.output } };
-  if (a.kind === 'lab') out.key = K.labKey(a.unit, a.topic, a.item, u.roll || 1);
-  else { out.paper = K.paper(a.unit, a.topic, `${u.id}:${a.id}`, { review: true }); out.answers = parseJSON(t.answers); }
+  if (a.kind === 'lab') { const lp = await B.labItem(a.unit, a.topic, a.item); out.key = lp ? K.labFrom(lp, u.roll || 1, true) : null; }
+  else { out.paper = K.paperFrom(await B.quizQs(a.unit, a.topic, a.qrefs), `${u.id}:${a.id}`, { review: true, n: a.unit, id: a.topic }); out.answers = parseJSON(t.answers); }
   return out;
 });
 route('POST', '/api/f/attempts/:id/mark', FAC, async ({ p, body, user }) => {
@@ -368,6 +382,69 @@ route('POST', '/api/f/faculty', FAC, async ({ body, user }) => {
   const pw = A.tempPassword(10);
   await q(`INSERT INTO users (role, login, name, division, pass_hash, must_change, is_admin, created_at) VALUES ('faculty',$1,$2,'',$3,TRUE,$4,$5)`, [login, name, await A.hashPassword(pw), !!body.is_admin, now()]);
   return { login, password: pw };
+});
+
+/* ---------- question bank: faculty-added MCQs and lab exercises ---------- */
+const topicOrBad = (n, topic) => K.topicOf(+n, topic) || bad('Choose a unit and topic.');
+route('GET', '/api/f/bank/:n/:topic', FAC, async ({ p }) => {
+  const n = +p.n, t = topicOrBad(n, p.topic);
+  const parse = s => { try { return JSON.parse(s); } catch { return null; } };
+  return {
+    builtin: { mcq: K.builtinQs(n, t.id), labs: t.practice.map((x, i) => ({ item: i, title: x.title, level: x.level, lab: x.lab })) },
+    mcq: (await B.mcqRows(n, t.id)).map(r => ({ id: r.id, q: r.q, code: r.code, options: parse(r.options) || [], answer: r.answer, why: r.why })),
+    labs: (await B.labRows(n, t.id)).map(r => ({ id: r.id, ...(parse(r.data) || {}) }))
+  };
+});
+const wrap = fn => { try { return fn(); } catch (e) { bad(e.message); } };
+route('POST', '/api/f/mcq', FAC, async ({ body, user }) => {
+  const n = +body.unit, t = topicOrBad(n, body.topic), m = wrap(() => B.cleanMcq(body));
+  const r = await one(`INSERT INTO custom_mcq (unit, topic, q, code, options, answer, why, created_by, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,
+    [n, t.id, m.q, m.code, m.options, m.answer, m.why, user.id, now()]);
+  return { id: r.id };
+});
+route('PUT', '/api/f/mcq/:id', FAC, async ({ p, body }) => {
+  const m = wrap(() => B.cleanMcq(body));
+  const r = await one('UPDATE custom_mcq SET q=$1, code=$2, options=$3, answer=$4, why=$5 WHERE id=$6 RETURNING id', [m.q, m.code, m.options, m.answer, m.why, +p.id]);
+  return r ? { ok: true } : bad('Not found.', 404);
+});
+route('DELETE', '/api/f/mcq/:id', FAC, async ({ p }) => {
+  if (await one(`SELECT 1 FROM activities WHERE qrefs LIKE $1 LIMIT 1`, [`%"c${+p.id}"%`])) bad('This question is part of a scheduled quiz. Edit it instead, or delete that quiz first (under Schedule).', 409);
+  await q('DELETE FROM custom_mcq WHERE id = $1', [+p.id]); return { ok: true };
+});
+/* Paste from Excel: question, option A, option B, [C], [D], [E], [F], answer letter, [explanation]. Header row optional. */
+route('POST', '/api/f/mcq/import', FAC, async ({ body, user }) => {
+  const n = +body.unit, t = topicOrBad(n, body.topic);
+  const rows = parseCSV(String(body.csv || '').slice(0, 300000));
+  const made = [], errors = [];
+  for (const [k, r] of rows.entries()) {
+    if (k === 0 && /^question$/i.test(r[0])) continue;
+    const ai = r.findIndex((c, i) => i >= 3 && /^[A-Fa-f]$/.test(c));
+    if (ai < 0) { errors.push(`Row ${k + 1}: no answer letter (A to F) after the options.`); continue; }
+    try {
+      const m = B.cleanMcq({ q: r[0], options: r.slice(1, ai), answer: r[ai].toUpperCase().charCodeAt(0) - 65, why: r.slice(ai + 1).join(', ') });
+      const x = await one(`INSERT INTO custom_mcq (unit, topic, q, code, options, answer, why, created_by, created_at) VALUES ($1,$2,$3,'',$4,$5,$6,$7,$8) RETURNING id`,
+        [n, t.id, m.q, m.options, m.answer, m.why, user.id, now()]);
+      made.push(x.id);
+    } catch (e) { errors.push(`Row ${k + 1}: ${e.message}`); }
+  }
+  return { added: made.length, errors };
+});
+route('POST', '/api/f/lab', FAC, async ({ body, user }) => {
+  const n = +body.unit, t = topicOrBad(n, body.topic), d = wrap(() => B.cleanLab(body));
+  const r = await one('INSERT INTO custom_lab (unit, topic, data, created_by, created_at) VALUES ($1,$2,$3,$4,$5) RETURNING id', [n, t.id, JSON.stringify(d), user.id, now()]);
+  return { id: r.id };
+});
+route('PUT', '/api/f/lab/:id', FAC, async ({ p, body }) => {
+  const d = wrap(() => B.cleanLab(body));
+  const r = await one('UPDATE custom_lab SET data = $1 WHERE id = $2 RETURNING id, unit, topic', [JSON.stringify(d), +p.id]);
+  if (!r) bad('Not found.', 404);
+  await q(`UPDATE activities SET title = $1 WHERE kind = 'lab' AND unit = $2 AND topic = $3 AND item = $4`, [`Lab: ${d.title}`, r.unit, r.topic, -r.id]);
+  return { ok: true };
+});
+route('DELETE', '/api/f/lab/:id', FAC, async ({ p }) => {
+  if (await one(`SELECT 1 FROM activities a JOIN custom_lab l ON l.id = $1 WHERE a.kind = 'lab' AND a.unit = l.unit AND a.topic = l.topic AND a.item = -l.id LIMIT 1`, [+p.id]))
+    bad('This exercise is used in a scheduled lab. Delete that activity first (under Schedule), or keep the exercise.', 409);
+  await q('DELETE FROM custom_lab WHERE id = $1', [+p.id]); return { ok: true };
 });
 
 /* ---------- first admin ---------- */

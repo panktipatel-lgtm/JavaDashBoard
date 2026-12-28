@@ -52,43 +52,41 @@ function lesson(n, id) {
   return { n, id: t.id, title: t.title, short: t.short, sessions: t.sessions, analogy: t.analogy, notes: t.notes, clip: t.clip, links: t.links || [] };
 }
 
-/* One lab task for a given roll number. Solution only when released. */
-function lab(n, id, i, roll, { solution = false } = {}) {
-  const t = topicOf(n, id), p = t?.practice[i]; if (!p) return null;
+/* Lab text for one roll number. Works for built-in labs (fields may be functions of r) and faculty-added labs
+   (plain text where {roll} or a small formula such as {r % 9 + 1} or {120 + r * 7} is filled in). */
+const fill = (s, r) => String(s ?? '').replace(/\{([^{}\n]{1,80})\}/g, (m, e) => {
+  const x = e.replace(/\broll\b/g, 'r');
+  if (!/^[\dr+\-*/%(). ]+$/.test(x) || !/\br\b/.test(x)) return m;
+  try { const v = Function('r', `"use strict";return (${x})`)(r); return Number.isFinite(v) ? String(Math.round(v * 100) / 100) : m; } catch { return m; }
+});
+const txt = (x, r) => (typeof x === 'function' ? x(r) : fill(x, r));
+function labFrom(p, roll, solution) {
   const r = Math.max(1, roll | 0 || 1);
   return {
-    title: p.title, level: p.level, lab: p.lab, scenario: val(p.scenario, r), task: p.task, starter: p.starter || null,
-    files: p.files || null, input: p.input ? val(p.input, r) : null, output: val(p.output, r), eclipse: p.eclipse || null,
-    hints: p.hints || [], solution: solution ? p.solution : null
+    title: p.title, level: p.level, lab: p.lab, scenario: txt(p.scenario, r), task: p.task, starter: p.starter || null,
+    files: p.files || null, input: p.input ? txt(p.input, r) : null, output: txt(p.output, r), eclipse: p.eclipse || null,
+    hints: p.hints || [], solution: solution ? p.solution : null, custom: !!p.custom
   };
 }
+function lab(n, id, i, roll, { solution = false } = {}) {
+  const p = topicOf(n, id)?.practice[i];
+  return p ? labFrom(p, roll, solution) : null;
+}
 
-/* Quiz paper for one student: questions and options in a per-student order, without answers.
-   Ids are the original indexes, so answers are stored and marked against the data file directly. */
-function paper(n, id, seed, { review = false } = {}) {
-  const t = topicOf(n, id); if (!t) return null;
+/* Built-in questions get refs "0".."9" (their index in the data file), so answers saved before faculty
+   questions existed still mark correctly. Faculty-added questions get refs like "c12". */
+const builtinQs = (n, id) => (topicOf(n, id)?.mcq || []).map((q, i) => ({ ref: String(i), ...q }));
+
+/* Quiz paper for one student: questions and options in a per-student order, without answers unless review. */
+function paperFrom(qs, seed, { review = false, n, id, title } = {}) {
   const rnd = rng(hash(`${seed}:${n}.${id}`));
-  const qs = shuffle(t.mcq.map((q, i) => i), rnd).map(qi => {
-    const q = t.mcq[qi];
+  const questions = shuffle(qs, rnd).map(q => {
     const allNum = q.o.every(o => /^-?[\d.]+$/.test(o));
     const order = allNum ? q.o.map((_, k) => k) : shuffle(q.o.map((_, k) => k), rnd);
-    return { id: qi, q: q.q, code: q.code || null, o: order.map(k => ({ id: k, t: q.o[k] })), ...(review ? { a: q.a, why: q.why } : {}) };
+    return { id: q.ref, q: q.q, code: q.code || null, o: order.map(k => ({ id: k, t: q.o[k] })), ...(review ? { a: q.a, why: q.why } : {}) };
   });
-  return { n, id, title: t.title, count: t.mcq.length, questions: qs };
+  return { n, id, title, count: qs.length, questions };
 }
+const markFrom = (qs, answers) => qs.reduce((s, q) => s + (answers && answers[q.ref] != null && Number(answers[q.ref]) === q.a ? 1 : 0), 0);
 
-function markQuiz(n, id, answers) {
-  const t = topicOf(n, id); if (!t) return 0;
-  return t.mcq.reduce((s, q, i) => s + (answers && Number(answers[i]) === q.a ? 1 : 0), 0);
-}
-
-const quizLength = (n, id) => topicOf(n, id)?.mcq.length || 0;
-const labExists = (n, id, i) => !!topicOf(n, id)?.practice[i];
-const itemTitle = (kind, n, id, i) => {
-  const t = topicOf(n, id); if (!t) return '?';
-  return kind === 'quiz' ? `Quiz: ${t.title}` : `Lab: ${t.practice[i]?.title || '?'}`;
-};
-/* Faculty marking needs the expected output and solution for the student's roll. */
-const labKey = (n, id, i, roll) => lab(n, id, i, roll, { solution: true });
-
-module.exports = { outline, lesson, lab, paper, markQuiz, quizLength, labExists, itemTitle, labKey, topicOf, unitOf };
+module.exports = { outline, lesson, lab, labFrom, builtinQs, paperFrom, markFrom, topicOf, unitOf, fill };

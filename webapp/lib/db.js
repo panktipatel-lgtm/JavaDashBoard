@@ -59,6 +59,29 @@ CREATE TABLE IF NOT EXISTS attempts (
   marked_at BIGINT,
   UNIQUE (activity_id, user_id)
 );
+CREATE TABLE IF NOT EXISTS custom_mcq (
+  id SERIAL PRIMARY KEY,
+  unit INTEGER NOT NULL,
+  topic TEXT NOT NULL,
+  q TEXT NOT NULL,
+  code TEXT NOT NULL DEFAULT '',
+  options TEXT NOT NULL,
+  answer INTEGER NOT NULL,
+  why TEXT NOT NULL DEFAULT '',
+  created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS custom_lab (
+  id SERIAL PRIMARY KEY,
+  unit INTEGER NOT NULL,
+  topic TEXT NOT NULL,
+  data TEXT NOT NULL,
+  created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at BIGINT NOT NULL
+);
+ALTER TABLE activities ADD COLUMN IF NOT EXISTS qrefs TEXT;
+CREATE INDEX IF NOT EXISTS custom_mcq_topic ON custom_mcq(unit, topic);
+CREATE INDEX IF NOT EXISTS custom_lab_topic ON custom_lab(unit, topic);
 CREATE INDEX IF NOT EXISTS attempts_user ON attempts(user_id);
 CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user_id);
 `;

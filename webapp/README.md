@@ -16,6 +16,7 @@ It reuses the dashboard's own content files (`../data/*.js`, `../js/art.js`, `..
 ## What faculty can do
 
 - **Schedule**: pick quiz or lab, unit, tick topics or labs, set opening and closing time, time limit, and divisions (blank means everyone). Change times later; running quizzes follow the new closing time.
+- **Question bank**: add your own MCQs and lab exercises to any topic, edit or delete them, or paste many MCQs at once from Excel (`question, option A, option B, …, answer letter, explanation`). Faculty labs can give each student different numbers with formulas such as `{roll}`, `{r % 9 + 1}` or `{120 + r * 7}` in the scenario, input and expected output, with a preview. When scheduling a quiz, choose built-in questions, faculty questions, or both; the question list is fixed when the quiz is scheduled.
 - **Marking**: a queue of lab submissions, oldest first, with the student's code and output next to the expected output for their roll number and the model solution. Quick-mark buttons and feedback.
 - **Gradebook**: every student against every activity, filter by division and unit, download as CSV for Excel. Missed work counts 0 once closed.
 - **Students**: paste the class list from Excel (`login, name, roll, division`), get temporary passwords to hand out, reset a password, switch an account off. The admin can add other faculty.
@@ -77,11 +78,12 @@ Any Node.js host works with `npm start` and a `DATABASE_URL` pointing at Postgre
 
 ## Tests
 
-`npm test` runs end-to-end API tests (sign-in, CSV import, divisions, quiz timing and auto-submit, lab marking, answer release, lockout) on a throwaway in-memory database.
+`npm test` runs end-to-end API tests (sign-in, CSV import, divisions, quiz timing and auto-submit, lab marking, answer release, question bank, lockout) on a throwaway in-memory database.
 
 ## Files
 
 - `lib/course.js`: loads the course content and removes answers and solutions for students.
+- `lib/bank.js`: faculty-added MCQs and lab exercises, merged with the built-in content.
 - `lib/api.js`: every `/api` route and the timing rules.
 - `lib/db.js`, `lib/auth.js`: database and sign-in (scrypt password hashes, HttpOnly session cookie, login lockout).
 - `api/index.js`: the Vercel function. `server.js`: the same app for a normal server or a laptop.

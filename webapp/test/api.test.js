@@ -165,6 +165,46 @@ test('gradebook, retake and password reset', async () => {
   assert.equal((await stu.get('/api/tasks')).status, 401);       // old session ended
 });
 
+test('question bank: faculty MCQs and labs flow into quizzes, practice and labs', async () => {
+  assert.equal((await stuB.post('/api/f/mcq', {})).status, 403);
+  assert.equal((await fac.post('/api/f/mcq', { unit: 1, topic: 'arrays', q: 'Q?', options: ['x', 'x'], answer: 0 })).status, 400);
+  const m1 = await fac.post('/api/f/mcq', { unit: 1, topic: 'arrays', q: 'Index of the first element? <script>', options: ['0', '1'], answer: 0, why: 'Arrays start at `0`.' });
+  assert.equal(m1.status, 200);
+  const imp = await fac.post('/api/f/mcq/import', { unit: 1, topic: 'arrays', csv: 'question,a,b,c,d,answer,why\nLength field?,len,length,size(),count,B,"It is a field, not a method"\nbroken,only one\n' });
+  assert.equal(imp.body.added, 1); assert.equal(imp.body.errors.length, 1);
+  const bank = (await fac.get('/api/f/bank/1/arrays')).body;
+  assert.equal(bank.mcq.length, 2); assert.equal(bank.mcq[1].why, 'It is a field, not a method');
+  // A quiz made only of faculty questions
+  const r = await fac.post('/api/f/activities', { kind: 'quiz', unit: 1, items: [{ topic: 'arrays' }], source: 'custom', opens_at: now() - 1000, closes_at: now() + H });
+  const id = r.body.ids[0];
+  await stuB.post(`/api/activities/${id}/start`);
+  const d = (await stuB.get(`/api/activities/${id}`)).body;
+  assert.equal(d.paper.count, 2);
+  assert.ok(d.paper.questions.every(q => /^c\d+$/.test(q.id) && q.a === undefined));
+  assert.ok(d.paper.questions.some(q => q.q.includes('&lt;script&gt;')));
+  const ans = Object.fromEntries(d.paper.questions.map(q => [q.id, q.q.startsWith('Index') ? 0 : 0]));
+  assert.equal((await stuB.post(`/api/activities/${id}/submit`, { answers: ans })).body.score, 1);
+  assert.equal((await fac.del(`/api/f/mcq/${m1.body.id}`)).status, 409);       // used in a quiz
+  // Built-in + faculty questions together
+  const all = await fac.post('/api/f/activities', { kind: 'quiz', unit: 1, items: [{ topic: 'arrays' }], opens_at: now() + H, closes_at: now() + 2 * H });
+  assert.equal((await fac.get('/api/f/activities')).body.activities.find(a => a.id === all.body.ids[0]).max_marks, 12);
+  // Faculty lab with roll formulas
+  assert.equal((await fac.post('/api/f/lab', { unit: 1, topic: 'arrays', title: 'x' })).status, 400);
+  const lab = await fac.post('/api/f/lab', { unit: 1, topic: 'arrays', title: 'Marks list', level: 'Easy', scenario: 'Store {roll} marks, total {r * 10 + 5}.', task: 'Make an array\nPrint total', output: 'Total: {r * 10 + 5}', solution: 'class M {}' });
+  const item = -lab.body.id;
+  const T = (await stuB.get('/api/topic/1/arrays')).body;
+  const mine = T.labs.find(l => l.item === item);
+  assert.equal(mine.scenario, 'Store 8 marks, total 85.'); assert.equal(mine.output, 'Total: 85'); assert.equal(mine.solution, null);
+  assert.equal(T.quiz.count, 12);
+  const la = await fac.post('/api/f/activities', { kind: 'lab', unit: 1, items: [{ topic: 'arrays', item }], opens_at: now() - 1000, closes_at: now() + H });
+  assert.equal((await stuB.post(`/api/activities/${la.body.ids[0]}/submit`, { code: 'class M {}', output: 'Total: 85' })).status, 200);
+  const qd = (await fac.get('/api/f/queue')).body.rows.find(x => x.activity_id === la.body.ids[0]);
+  assert.equal((await fac.get(`/api/f/attempts/${qd.id}`)).body.key.output, 'Total: 85');
+  assert.equal((await fac.del(`/api/f/lab/${lab.body.id}`)).status, 409);
+  const outline = (await stuB.get('/api/outline')).body;
+  assert.ok(outline.units[0].topics.find(t => t.id === 'arrays').labs.some(l => l.item === item));
+});
+
 test('login lockout after repeated failures', async () => {
   const c = client();
   for (let i = 0; i < 8; i++) await c.post('/api/login', { login: '24it002', password: 'nope' });
