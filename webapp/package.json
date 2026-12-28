@@ -1,0 +1,19 @@
+{
+  "name": "java-class-portal",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Student web app for the Sem IV Java course: lessons, timed quizzes and labs, scores, and a faculty admin.",
+  "main": "server.js",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "node scripts/copy-content.js",
+    "prestart": "node scripts/copy-content.js",
+    "start": "node server.js",
+    "demo": "node scripts/copy-content.js && node scripts/demo.js && node server.js",
+    "test": "node scripts/copy-content.js && node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "pg": "^8.13.0"
+  }
+}

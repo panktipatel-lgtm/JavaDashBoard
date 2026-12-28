@@ -1,0 +1,6 @@
+node_modules/
+content/
+public/css/style.css
+.localdb/
+.vercel/
+.env*
