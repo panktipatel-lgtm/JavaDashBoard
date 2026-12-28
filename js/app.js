@@ -35,7 +35,9 @@ const pct = (u, t) => {
   return Math.round(((g.read ? 1 : 0) + (g.watched ? 1 : 0) + q + d) / 4 * 100);
 };
 const unitPct = u => { const ts = C.units[u - 1].topics; return ts.length ? Math.round(ts.reduce((s, t) => s + pct(u, t), 0) / ts.length) : 0; };
-const roll = () => Math.max(1, parseInt(store.roll, 10) || 1);
+const K = () => window.CLS;
+const rollTxt = () => K()?.myRoll?.() || store.roll;
+const roll = () => Math.max(1, parseInt(rollTxt(), 10) || 1);
 
 /* ---------- live session state (kept across a page republish) ---------- */
 let quizState = {};          // topicKey -> {qIndex: chosenIndex}
@@ -149,6 +151,7 @@ const watch = (n, t) => `<div class="player" id="player">
   <div class="card links"><h3>Want more? Recommended videos and reading from the syllabus</h3>${t.links.map(l => `<a href="${esc(l.u)}" target="_blank" rel="noopener">${esc(l.t)} ↗</a>`).join('')}</div>`;
 
 const quiz = (n, t) => {
+  if (K()?.isStudent()) return K().quizView(n, t);
   const key = `${n}.${t.id}`, st = quizState[key] ||= {};
   const answered = Object.keys(st).length, right = t.mcq.filter((q, i) => st[i] === q.a).length;
   return `<div class="qhead"><div class="score">${right} / ${t.mcq.length} <small>correct · ${answered} answered · best ${prog(n, t.id).quiz}</small></div>
@@ -166,7 +169,8 @@ const quiz = (n, t) => {
 
 const practice = (n, t) => {
   const r = roll(), g = prog(n, t.id);
-  return `<p class="small">${store.roll ? `Numbers below are made for roll no. ${esc(r)}.` : 'Type your roll number at the top to get your own numbers. Showing roll no. 1.'} Shop names, rates and amounts are sample values for practice. Expected output leaves out input prompts.</p>` +
+  const stu = K()?.isStudent();
+  return (stu ? K().rollBox() : '') + `<p class="small">${rollTxt() ? `Numbers below are made for roll no. ${esc(r)}.` : stu ? 'Showing roll no. 1 until you save your roll number.' : 'Type your roll number at the top to get your own numbers. Showing roll no. 1.'} Shop names, rates and amounts are sample values for practice. Expected output leaves out input prompts.</p>` +
     t.practice.map((p, i) => `<article class="card ex">
       <div class="top"><span class="lvl ${p.level}">${p.level}</span><span class="chip">${esc(p.lab)}</span></div>
       <h3>${i + 1}. ${esc(p.title)}</h3>
@@ -177,8 +181,8 @@ const practice = (n, t) => {
       <div class="io">${p.input ? plainBlock(val(p.input, r), 'Sample input') : ''}${plainBlock(val(p.output, r), 'Expected output')}</div>
       ${p.eclipse ? `<details><summary>Do it in Eclipse</summary><ol>${p.eclipse.map(s => `<li>${s}</li>`).join('')}</ol></details>` : ''}
       <details><summary>Hints (${p.hints.length})</summary>${p.hints.map((h, k) => `<p class="hint"><b>Hint ${k + 1}.</b> ${h}</p>`).join('')}</details>
-      <details><summary>Show solution</summary>${codeBlock(p.solution, 'Solution')}<p class="small">Try it yourself first. ${n === 1 ? 'In P-01 to P-08 all code is typed by hand, no AI.' : n === 5 ? 'P-29 to P-36 are AI-first: AI may draft the code, but you must review it, test it and defend every line in the viva.' : 'AI is allowed as a pair programmer from P-09, but explain every line it writes.'}</p></details>
-      <div class="done-row"><label class="check"><input type="checkbox" id="done-${t.id}-${i}" data-done="${i}" ${g.done.includes(i) ? 'checked' : ''}> I solved this and my output matches</label></div>
+      ${stu ? K().solutionGate(n, t, i) : ''}<details ${stu && !K().solutionOpen(n, t, i) ? 'hidden' : ''}><summary>Show solution</summary>${codeBlock(p.solution, 'Solution')}<p class="small">Try it yourself first. ${n === 1 ? 'In P-01 to P-08 all code is typed by hand, no AI.' : n === 5 ? 'P-29 to P-36 are AI-first: AI may draft the code, but you must review it, test it and defend every line in the viva.' : 'AI is allowed as a pair programmer from P-09, but explain every line it writes.'}</p></details>
+      ${stu ? K().labBox(n, t, i, p) : `<div class="done-row"><label class="check"><input type="checkbox" id="done-${t.id}-${i}" data-done="${i}" ${g.done.includes(i) ? 'checked' : ''}> I solved this and my output matches</label></div>`}
     </article>`).join('');
 };
 
@@ -228,6 +232,12 @@ let cur = { n: 1 };
 const render = () => {
   stopPlayer();
   const h = location.hash.slice(1) || 'u1';
+  if (h === 'scores' || h === 'faculty') {
+    cur = { n: cur.n || 1 }; navUnits(0);
+    app.innerHTML = K() ? K().page(h) : '<section class="band"><div class="wrap card">Loading…</div></section>';
+    document.title = (h === 'scores' ? 'My scores' : 'Gradebook') + ' · Java learning dashboard';
+    return;
+  }
   const m = h.match(/^u(\d)(?:-([a-z]+)-(learn|watch|quiz|practice))?$/);
   let n = m ? +m[1] : 1; if (!C.units[n - 1]) n = 1;
   const t = m && m[2] ? C.units[n - 1].topics.find(x => x.id === m[2]) : null;
@@ -277,6 +287,7 @@ addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft') player.go(player.i - 1);
 });
 
+window.APP = { C, esc, codeBlock, plainBlock, val, render, cur: () => cur, prog, save };
 const boot = d => { if (d?.quizState) quizState = d.quizState; render(); };
 hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {});
 }

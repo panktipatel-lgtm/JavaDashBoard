@@ -186,3 +186,49 @@ footer{color:var(--mute);font-size:14px}
 @media(prefers-reduced-motion:reduce){.a,.scan{animation:none!important}.stn{transition:none}}
 @media(max-width:700px){header{position:static}html{scroll-padding-top:0}}
 .stage svg text{white-space:pre}
+
+/* ---------- classroom: sign-in, submissions, scores, gradebook ---------- */
+[hidden]{display:none!important}
+.who{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}
+.who .wtag{color:#9fbfcb}
+.who .wlink{color:#06222e;background:#e3f4fa;border-radius:999px;padding:10px 14px;text-decoration:none;min-height:40px;display:inline-flex;align-items:center;gap:4px}
+.who .wlink b{color:var(--acc2)}
+.who .wbtn{min-height:40px;background:transparent;color:#e3f4fa;border-color:#9fbfcb;font-size:14px}
+.opt.sel{border-color:var(--acc);background:light-dark(#ffe6f0,#3d1529)}
+.opt.sel b{background:var(--acc);color:#fff}
+textarea{font:15px/1.5 "JetBrains Mono",ui-monospace,monospace;width:100%;padding:10px 12px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);resize:vertical}
+textarea:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:10px}
+.sub{margin-top:14px;padding:16px;border-radius:14px;background:var(--bg2);display:grid;gap:6px}
+.sub label{font-size:14px;font-weight:600;margin-top:6px}
+.sub.marked{background:var(--okbg)}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.srow>span:first-child{flex:1}
+.mk{font:600 28px/1 "Space Grotesk",sans-serif;color:var(--acc2);white-space:nowrap}
+.sub.marked .mk{color:var(--ok)}
+.fb{margin:8px 0 0;padding:10px 12px;border-left:4px solid var(--acc);background:var(--card);border-radius:8px}
+.lock{color:var(--mute);font-style:italic}
+.warn{color:var(--bad)}
+.rollbox{margin-bottom:16px;border:2px solid var(--acc)}
+.rollbox input{width:7em}
+.sgrid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:18px 0}
+.sgrid .k{color:var(--mute);font-size:14px}.sgrid .v{font:600 34px/1.1 "Space Grotesk",sans-serif}
+.uscore{margin-top:14px;display:grid;gap:10px}
+.ilist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ilist li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.ilist li .fb{flex-basis:100%}
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:16px}
+table.gb{width:100%;border-collapse:collapse;background:var(--card);border-radius:14px;overflow:hidden}
+.gb th,.gb td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+.gb th{font-size:13px;color:var(--mute);font-weight:600}
+.chip.warnchip{background:var(--badbg);color:var(--bad)}
+.how{margin-top:20px}
+.sdh{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:end;margin:16px 0}
+.sdh input{width:6em}
+.gitem{margin-top:14px;display:grid;gap:10px}
+.gitem.waiting{border-left:6px solid var(--acc)}
+.gitem .pair>div{display:grid;gap:10px;align-content:start}
+.grade{display:grid;gap:6px}
+.grade input{width:6em}
+.grade label{font-size:14px;font-weight:600}
+@media(max-width:700px){.sdh{grid-template-columns:1fr}}

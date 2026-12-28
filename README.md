@@ -1,3 +1,17 @@
+# Java class dashboard (Semester IV) — branch `claude/project-thread-i2ebhb`
+
+This branch is the **class edition** of the learning dashboard (the original stays on the default branch and its own artifact).
+It adds sign-in roles, quiz and lab submission, scoring and a faculty gradebook in `js/class.js`. It needs the
+artifact runtime (`user`, `db`, `sample` capabilities); opened as a plain file it behaves like the original.
+
+- **Faculty** = anyone who can edit the artifact (owner and Editors). Gradebook at `#faculty`, AI checking, every solution.
+- **Students** = everyone else signed in; share as **Contributor** so they can save. Live score at `#scores`.
+- Quizzes: one attempt, marked automatically from the answer key (marks are computed, never stored).
+- Labs: students paste code and Eclipse output; faculty mark out of 10 or click AI check, then can override.
+- Data: `roster/<uid>`, `sub1..5/<uid>` (student writes own), `grd1..5/<uid>` (faculty writes, student reads own).
+
+---
+
 # Java learning dashboard (Semester IV)
 
 An interactive, static web dashboard for the Semester IV Java course, built from the theory and practical syllabus.
