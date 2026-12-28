@@ -1,0 +1,21 @@
+# Java learning dashboard (Semester IV)
+
+An interactive, static web dashboard for the Semester IV Java course, built from the theory and practical syllabus.
+Open `index.html` in a browser; there is no build step.
+
+Each topic has four tabs:
+
+- **Learn**: short notes with Python-vs-Java comparisons and copyable code.
+- **Watch**: an animated, captioned step-through explainer (HTML/SVG), with optional read-aloud.
+- **Quiz**: MCQs with instant feedback and a reason for every answer.
+- **Practice**: real-world lab exercises (mapped to E1–E4, P-01..P-08) with sample input, expected output, hints and solutions. Values change with the student's roll number.
+
+Progress is saved in the browser's localStorage only.
+
+## Adding a unit
+
+1. Create `data/unitN.js` that calls `COURSE.addUnit(N, [...topics])` (copy the shape of `data/unit1.js`).
+2. Add `<script src="data/unitN.js"></script>` to `index.html` before `js/app.js`.
+3. Add a glyph for each new topic id in `GLYPH` in `js/app.js` (optional).
+
+Every Unit I solution has been compiled and run with JDK and its output matches the "Expected output" shown.

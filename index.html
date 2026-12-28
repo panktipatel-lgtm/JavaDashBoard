@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Java learning dashboard</title>
+<meta name="claude:search" content="An interactive Java learning dashboard for Semester IV students, organised by syllabus unit and topic. Each topic has short notes with Python-to-Java comparisons, an animated step-through explainer clip with captions, MCQs with instant feedback, and real-world practical exercises with hints and solutions. Progress is shown on a railway-style route map of the unit's topics.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+  <div class="wrap band" style="padding-block:10px">
+    <a class="brand" href="#u1"><span class="logo">J</span><span><b>Java Programming</b><br><small>Semester IV · learning dashboard</small></span></a>
+    <nav class="units" id="unitnav" aria-label="Units"></nav>
+    <label class="roll" for="roll">Roll no <input id="roll" type="number" min="1" max="999" inputmode="numeric" placeholder="e.g. 12"></label>
+  </div>
+</header>
+<main id="app"><p class="band">Loading Unit I…</p></main>
+<footer class="band"><div class="wrap">Built from the Semester IV Java theory and practical syllabus. Your progress is saved in this browser only.</div></footer>
+
+<script src="js/art.js"></script>
+<script src="data/course.js"></script>
+<script src="data/unit1.js"></script>
+<!-- Add data/unit2.js … data/unit5.js here as they are written. -->
+<script src="js/app.js"></script>
+</body>
+</html>
