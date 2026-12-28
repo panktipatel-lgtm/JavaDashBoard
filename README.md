@@ -8,7 +8,7 @@ Each topic has four tabs:
 - **Learn**: short notes with Python-vs-Java comparisons and copyable code.
 - **Watch**: an animated, captioned step-through explainer (HTML/SVG), with optional read-aloud.
 - **Quiz**: MCQs with instant feedback and a reason for every answer.
-- **Practice**: real-world lab exercises (Unit I: E1–E4, Unit II: E5–E8, Unit III: E9–E12), with Eclipse steps, with sample input, expected output, hints and solutions. Values change with the student's roll number.
+- **Practice**: real-world lab exercises (Unit I: E1–E4, Unit II: E5–E8, Unit III: E9–E12, Unit IV: E13–E16), with Eclipse steps, with sample input, expected output, hints and solutions. Values change with the student's roll number.
 
 Progress is saved in the browser's localStorage only.
 
@@ -18,4 +18,4 @@ Progress is saved in the browser's localStorage only.
 2. Add `<script src="data/unitN.js"></script>` to `index.html` before `js/app.js`.
 3. Add a glyph for each new topic id in `GLYPH` in `js/app.js` (optional).
 
-Every Unit I to III solution has been compiled and run with JDK (JUnit tests and the Maven JAR build too) and its output matches the "Expected output" shown.
+Every Unit I to IV solution has been compiled and run with JDK 21 (JUnit tests and the Maven JAR build too) and its output matches the "Expected output" shown. Where output depends on timing or thread scheduling (the speed test and the unsafe race-condition total), the page says the value varies.

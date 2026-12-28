@@ -18,7 +18,9 @@ window.COURSE = {
       india: 'GST invoice files, PAN and IFSC validation in KYC forms, IRCTC-style error handling for failed bookings, and CSV export of university results.',
       topics: [] },
     { n: 4, title: 'Generics, Collections, Streams and Threads', co: 'CO4 · Evaluate', theory: 'T-25 to T-32', lab: 'P-25 to P-32', weight: 22,
-      goal: 'Generics, List, Set, Map, lambdas and streams, and threads with safe shared data.', topics: [] },
+      goal: 'Generics, List, Set, Map, lambdas and streams, and threads with safe shared data.',
+      india: 'Order processing on big-sale days at Flipkart and Amazon, delivery assignment at Swiggy and Zomato, thousands of UPI payments at the same moment, and GST data analysis with streams.',
+      topics: [] },
     { n: 5, title: 'Bridge Unit: Java to Database and Spring Boot', co: 'CO5 · Create', theory: 'T-33 to T-36', lab: 'P-33 to P-36', weight: 12,
       goal: 'JDBC, a small layered application, and how it leads to Spring Boot and microservices.', topics: [] }
   ],
