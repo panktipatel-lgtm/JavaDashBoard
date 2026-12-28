@@ -158,6 +158,7 @@ public class SafeAtm {
     }
 }` },
     { title: 'Ask again until the input is right', level: 'Easy', lab: 'E9 · P-18',
+      eclipse: ['Run and deliberately type letters in the Console to see the catch block work.', 'If the loop never ends, check that the catch block calls <code>sc.next()</code> to throw away the bad input.'],
       scenario: 'Customers at a bill-payment kiosk type letters or negative numbers by mistake. The kiosk must keep asking politely, and its cash drawer must always be locked at the end.',
       task: ['Write a class <code>CashDrawer implements AutoCloseable</code> whose <code>close()</code> prints "Cash drawer locked".', 'Open the Scanner and the CashDrawer together in try-with-resources.', 'Loop: read an int; on <code>InputMismatchException</code> print a message and discard the bad token with <code>sc.next()</code>; refuse zero or negative amounts.', 'Print the accepted amount.'],
       input: 'abc\n-50\n500',
@@ -193,6 +194,7 @@ public class KioskInput {
     }
 }` },
     { title: 'Train booking errors, IRCTC style', level: 'Medium', lab: 'E9 · throw, throws and multi-catch',
+      eclipse: ['New › Class, Superclass <b>java.lang.Exception</b>, tick "Constructors from superclass".', 'An unhandled checked exception is underlined in red; Ctrl+1 › Surround with try/catch or Add throws declaration.'],
       scenario: 'A booking server gets requests as "trainNo:seats". Some have unknown trains, some ask for more seats than are free, and one has letters instead of a number. Every request must get a clear answer, and the server must keep running.',
       task: ['Create a parent <code>BookingException</code> (checked) and two children: <code>TrainNotFoundException</code> and <code>SeatsNotAvailableException</code>.', 'Write <code>book(int trainNo, int seats)</code> that throws them. Free seats: train 12951 has 4, train 12009 has 10.', 'Process the requests "12951:2", "12009:abc", "99999:1", "12951:5". Catch <code>NumberFormatException</code> separately from <code>BookingException</code>.'],
       output: 'Booked 2 seat(s) on 12951\nRequest "12009:abc": seats must be a number\nRequest "99999:1": train 99999 not found\nRequest "12951:5": only 2 seat(s) left on 12951',
@@ -377,6 +379,7 @@ public class KycValidator {
     }
 }` },
     { title: 'Neat GST invoice', level: 'Easy', lab: 'E10 · P-20',
+      eclipse: ['Check column alignment in the Console: Window › Preferences › General › Appearance › Colors and Fonts, make sure the Console uses a monospaced font.', 'Hover over <code>printf</code> to see the format codes.'],
       scenario: 'A small electronics shop prints invoices on a receipt printer. The columns keep going out of line. Print a clean invoice with a text-block header and aligned columns.',
       task: ['Put the shop header in a text block.', 'Store items, quantities and rates in arrays; print columns Item (left, 14), Qty (right, 3), Rate and Amount (right, 9, 2 decimals).', 'Add GST 18% and the grand total; build the dashed line with <code>"-".repeat(40)</code>.'],
       output: '========================================\n       SHREE GANESH ELECTRONICS\n  CG Road, Ahmedabad  GSTIN 24ABCDE1234F1Z5\n========================================\nItem           Qty      Rate    Amount\n----------------------------------------\nUSB Cable        2    199.00    398.00\nPower Bank       1   1299.00   1299.00\nEarphones        3    499.00   1497.00\n----------------------------------------\nSubtotal                       3194.00\nGST 18%                         574.92\nGrand total                    3768.92',
@@ -410,6 +413,7 @@ public class KycValidator {
     }
 }` },
     { title: 'Age, exam countdown and booking window', level: 'Medium', lab: 'E10 · java.time',
+      eclipse: ['Type <code>LocalDate.</code> and use content assist to explore of, now, plusDays and more.', 'Ctrl+Shift+O imports java.time classes.'],
       scenario: 'The student help desk app shows a student\'s exact age, the days left to the end-semester exam, and when train booking opens for the trip home (sample rule: 60 days before the journey). Use the fixed date 10-01-2027 as "today" so everyone gets the same answer.',
       task: ['Parse the date of birth "15-08-2006" with a dd-MM-yyyy formatter.', 'Print the age as years, months and days with <code>Period</code>.', 'Print the days to the exam on 15-03-2027 with <code>ChronoUnit.DAYS.between</code>, and the exam weekday.', 'Journey on 20-05-2027: print the booking opening date (60 days before) in dd-MM-yyyy.', 'Then replace the fixed today with <code>LocalDate.now()</code> and run again.'],
       output: 'Age: 20 years 4 months 26 days\nExam in 64 days, on a MONDAY\nBooking opens on 21-03-2027',
@@ -438,7 +442,7 @@ public class HelpDeskDates {
 }` }
   ],
   links: [
-    { t: 'dev.java: Regular expressions', u: 'https://dev.java/learn/regex' },
+    { t: 'dev.java: Regular expressions', u: 'https://dev.java/learn/api/date-time-regex/regex/' },
     { t: 'Oracle tutorial: Regular expressions', u: 'https://docs.oracle.com/javase/tutorial/essential/regex/index.html' },
     { t: 'dev.java: Date and time', u: 'https://dev.java/learn/api/date-time-regex/' }
   ]
@@ -568,6 +572,7 @@ public class ClassResults {
     }
 }` },
     { title: 'Write result.csv and log bad rows', level: 'Medium', lab: 'E11 · P-22',
+      eclipse: ['Create marks_raw.csv next to src (right-click the project › New › File).', 'After the run, press F5 on the project to see result.csv appear in Package Explorer, then open it.'],
       scenario: 'This time the export has mistakes: one row has letters in a marks column and one row is cut short. Write a clean result.csv with only the good rows, report each bad row by its line number, then read result.csv back to check it.',
       files: { 'marks_raw.csv': 'roll,name,java,dbms,maths\n101,Asha,78,85,90\n102,Ravi,66,72,58\n103,Kiran,78,ab,66\n104,Meera,91,88\n105,Imran,35,41,30' },
       task: ['Read <code>marks_raw.csv</code> line by line with a <code>BufferedReader</code>, counting line numbers.', 'For each row: if it does not have 5 fields, or a mark is not a number, print "Line N skipped: reason".', 'Write good rows as <code>roll,name,total</code> with a <code>BufferedWriter</code> into <code>result.csv</code>. Use one try-with-resources for both.', 'Read result.csv back with <code>Files.readAllLines</code> and print it.'],
@@ -621,6 +626,7 @@ public class CleanResults {
     }
 }` },
     { title: 'Save a booking draft (and keep the PIN out)', level: 'Medium', lab: 'E11 · serialization',
+      eclipse: ['After the run, press F5 on the project to see the saved file.', 'Mark the PIN field <code>transient</code> and check the loaded object: the PIN is null.'],
       scenario: 'A travel app lets users save a half-filled booking and continue later. The passenger list must be saved, but the UPI PIN must never be written to disk.',
       task: ['Write <code>BookingDraft implements Serializable</code> with route, passengers (String[]) and a <code>transient</code> upiPin.', 'Save one draft to <code>draft.ser</code> with <code>ObjectOutputStream</code>.', 'Load it with <code>ObjectInputStream</code> and print the fields. Notice the PIN.', 'Handle <code>IOException</code> and <code>ClassNotFoundException</code> in one multi-catch.'],
       output: 'Saved draft to draft.ser\nLoaded: Ahmedabad -> Mumbai\nPassengers: Asha, Ravi\nUPI PIN: null',
@@ -1133,7 +1139,7 @@ class AccountTest {
   ],
   links: [
     { t: 'JUnit 5 user guide: Writing tests', u: 'https://docs.junit.org/5.14.0/user-guide/' },
-    { t: 'Eclipse help: Debugging Java programs', u: 'https://help.eclipse.org/latest/topic/org.eclipse.jdt.doc.user/tasks/task-debugging_your_programs.htm' }
+    { t: 'Eclipse help: Debugging Java programs', u: 'https://help.eclipse.org/latest/topic/org.eclipse.jdt.doc.user/gettingStarted/qs-13.htm' }
   ]
 }
 ];

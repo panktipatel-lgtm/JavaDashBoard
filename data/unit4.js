@@ -92,7 +92,7 @@ System.out.println(undo.pop());      // add Vada Pav (last in, first out)` }
   ] },
   mcq: [
     { q: 'What does generics give you?', o: ['Faster loops', 'Type checking at compile time and no casts when reading', 'Automatic sorting', 'Thread safety'], a: 1, why: 'Wrong types are refused by the compiler.' },
-    { q: 'Which declaration is valid?', o: ['List&lt;int&gt; a = new ArrayList&lt;&gt;();', 'List&lt;Integer&gt; a = new ArrayList&lt;&gt;();', 'List a&lt;Integer&gt; = new ArrayList();', 'ArrayList&lt;&gt; a = new List&lt;Integer&gt;();'], a: 1, why: 'Generics need object types, so use the wrapper Integer.' },
+    { q: 'Which list declaration is valid?', o: ['List&lt;int&gt; a = new ArrayList&lt;&gt;();', 'List&lt;Integer&gt; a = new ArrayList&lt;&gt;();', 'List a&lt;Integer&gt; = new ArrayList();', 'ArrayList&lt;&gt; a = new List&lt;Integer&gt;();'], a: 1, why: 'Generics need object types, so use the wrapper Integer.' },
     { q: 'What is printed?', code: J`List<Integer> a = new ArrayList<>(List.of(10, 20, 30, 40));
 a.remove(1);
 a.add(50);
@@ -641,7 +641,7 @@ public class CustomerLookup {
 }` }
   ],
   links: [
-    { t: 'dev.java: Lambda expressions', u: 'https://dev.java/learn/language/fp/' },
+    { t: 'dev.java: Lambda expressions', u: 'https://dev.java/learn/language/fp/lambdas/' },
     { t: 'dev.java: Collections and streams', u: 'https://dev.java/learn/api/collections-and-streams/' }
   ]
 },

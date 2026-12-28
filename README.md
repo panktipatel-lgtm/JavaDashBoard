@@ -7,7 +7,7 @@ Each topic has four tabs:
 
 - **Learn**: short notes with Python-vs-Java comparisons and copyable code.
 - **Watch**: an animated, captioned step-through explainer (HTML/SVG), with optional read-aloud.
-- **Quiz**: MCQs with instant feedback and a reason for every answer.
+- **Quiz**: MCQs with instant feedback and a reason for every answer. Options are reordered when the page loads (the same way every time) so the right answer is spread over A to D; in the data files you can write the right answer anywhere.
 - **Practice**: real-world lab exercises (Unit I: E1–E4, Unit II: E5–E8, Unit III: E9–E12, Unit IV: E13–E16, Unit V: E17–E18), with Eclipse steps, with sample input, expected output, hints and solutions. Values change with the student's roll number.
 
 Progress is saved in the browser's localStorage only.

@@ -8,6 +8,21 @@ const val = (x, r) => typeof x === 'function' ? x(r) : x;
 const TABS = [['learn', 'Learn'], ['watch', 'Watch'], ['quiz', 'Quiz'], ['practice', 'Practice']];
 const GLYPH = { platform: '{ }', types: 'int', control: '?:', arrays: '[ ]', methods: 'f()' };
 
+/* The data files often list the right answer second. For each topic, give every question a target position
+   (A, B, C and D in turn, in a fixed shuffled order) and move the right answer there, keeping the other options
+   in their written order. Same result on every visit. Questions whose options are all numbers keep their order. */
+const seeded = s => () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
+C.units.forEach(u => u.topics.forEach(t => {
+  const qs = t.mcq.filter(q => !q.o.every(o => /^-?[\d.]+$/.test(o)));
+  const rnd = seeded([...`${u.n}.${t.id}`].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 2147483648);
+  const targets = qs.map((_, k) => k % 4);
+  for (let k = targets.length - 1; k > 0; k--) { const j = Math.floor(rnd() * (k + 1)); [targets[k], targets[j]] = [targets[j], targets[k]]; }
+  qs.forEach((q, k) => {
+    const pos = Math.min(targets[k], q.o.length - 1), right = q.o[q.a], rest = q.o.filter((_, x) => x !== q.a);
+    rest.splice(pos, 0, right); q.o = rest; q.a = pos;
+  });
+}));
+
 /* ---------- saved progress (this browser only) ---------- */
 const KEY = 'javadash.v1';
 let store = { roll: '', p: {} };
