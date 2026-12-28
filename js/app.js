@@ -158,10 +158,11 @@ const practice = (n, t) => {
       <div class="scn"><b>Real-world scenario</b>${esc(val(p.scenario, r))}</div>
       <b>Your task</b><ol>${p.task.map(s => `<li>${s}</li>`).join('')}</ol>
       ${p.starter ? codeBlock(p.starter, /^#/.test(p.starter) ? 'Given code (Python)' : 'Starter code', /^#/.test(p.starter)) : ''}
+      ${p.files ? Object.entries(p.files).map(([f, c]) => plainBlock(c, 'File: ' + f, true)).join('') : ''}
       <div class="io">${p.input ? plainBlock(val(p.input, r), 'Sample input') : ''}${plainBlock(val(p.output, r), 'Expected output')}</div>
       ${p.eclipse ? `<details><summary>Do it in Eclipse</summary><ol>${p.eclipse.map(s => `<li>${s}</li>`).join('')}</ol></details>` : ''}
       <details><summary>Hints (${p.hints.length})</summary>${p.hints.map((h, k) => `<p class="hint"><b>Hint ${k + 1}.</b> ${h}</p>`).join('')}</details>
-      <details><summary>Show solution</summary>${codeBlock(p.solution, 'Solution')}<p class="small">Try it yourself first. ${n === 1 ? 'In P-01 to P-08 all code is typed by hand, no AI.' : 'AI is allowed as a pair programmer from P-09, but explain every line it writes.'}</p></details>
+      <details><summary>Show solution</summary>${codeBlock(p.solution, 'Solution')}<p class="small">Try it yourself first. ${n === 1 ? 'In P-01 to P-08 all code is typed by hand, no AI.' : n === 5 ? 'P-29 to P-36 are AI-first: AI may draft the code, but you must review it, test it and defend every line in the viva.' : 'AI is allowed as a pair programmer from P-09, but explain every line it writes.'}</p></details>
       <div class="done-row"><label class="check"><input type="checkbox" id="done-${t.id}-${i}" data-done="${i}" ${g.done.includes(i) ? 'checked' : ''}> I solved this and my output matches</label></div>
     </article>`).join('');
 };

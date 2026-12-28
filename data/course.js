@@ -22,7 +22,9 @@ window.COURSE = {
       india: 'Order processing on big-sale days at Flipkart and Amazon, delivery assignment at Swiggy and Zomato, thousands of UPI payments at the same moment, and GST data analysis with streams.',
       topics: [] },
     { n: 5, title: 'Bridge Unit: Java to Database and Spring Boot', co: 'CO5 · Create', theory: 'T-33 to T-36', lab: 'P-33 to P-36', weight: 12,
-      goal: 'JDBC, a small layered application, and how it leads to Spring Boot and microservices.', topics: [] }
+      goal: 'JDBC, a small layered application, and how it leads to Spring Boot and microservices.',
+      india: 'Core banking and UPI-style microservices, GIFT City FinTech platforms, and most Java jobs in Ahmedabad and Gandhinagar service companies, which use Spring Boot.',
+      topics: [] }
   ],
   addUnit(n, topics) { this.units[n - 1].topics = topics; }
 };
