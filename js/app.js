@@ -41,7 +41,7 @@ const hl = (src, py) => {
 };
 const codeBlock = (src, label = 'Java', py = false) =>
   `<div class="cb ${py ? 'py' : ''}"><div class="lbl"><span>${label}</span><button type="button" data-copy>Copy</button></div><pre><code>${hl(src, py)}</code></pre></div>`;
-const plainBlock = (src, label) => `<div class="cb"><div class="lbl"><span>${label}</span></div><pre><code>${esc(src)}</code></pre></div>`;
+const plainBlock = (src, label, copy) => `<div class="cb"><div class="lbl"><span>${label}</span>${copy ? '<button type="button" data-copy>Copy</button>' : ''}</div><pre><code>${esc(src)}</code></pre></div>`;
 
 /* ---------- header ---------- */
 const navUnits = cur => {
@@ -118,7 +118,7 @@ const topicView = (n, t, tab) => {
 
 const learn = (n, t) => t.notes.map(x => `<article class="card note"><h3>${esc(x.h)}</h3>${x.b}
     ${x.py && x.java ? `<div class="pair">${codeBlock(x.py, 'Python (you know this)', true)}${codeBlock(x.java, 'Java')}</div>` : x.java ? codeBlock(x.java) : ''}
-    ${x.pre ? plainBlock(x.pre, 'Diagram (text sketch)') : ''}${x.after || ''}</article>`).join('') +
+    ${x.pre ? plainBlock(x.pre, 'Diagram (text sketch)') : ''}${x.xml ? plainBlock(x.xml, 'pom.xml', true) : ''}${x.after || ''}</article>`).join('') +
   `<div class="card done-row"><label class="check"><input type="checkbox" id="read-${t.id}" data-read ${prog(n, t.id).read ? 'checked' : ''}> I have read these notes</label>
    <a class="btn pri" href="#u${n}-${t.id}-watch">Next: watch the explainer</a></div>`;
 
