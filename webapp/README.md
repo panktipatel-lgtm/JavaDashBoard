@@ -1,5 +1,7 @@
 # Java class portal (student web app)
 
+Live site: https://ljku-java-portalnew.vercel.app
+
 A web app for the Semester IV Java course. Students sign in with a login ID and password (no claude.ai account needed), read every unit's notes, watch the explainers, take timed quizzes and submit lab practicals inside the windows faculty set, and see their marks. Faculty schedule the windows, mark labs, and download the gradebook.
 
 It reuses the dashboard's own content files (`../data/*.js`, `../js/art.js`, `../css/style.css`), so there is one copy of the course. Edit those files and the portal picks up the change on the next deploy.
